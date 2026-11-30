@@ -59,9 +59,8 @@ abstract class TimesheetRepository {
   /// it is the repository that adds it. Throw to say it failed: the picker
   /// then shows a message and keeps the range.
   ///
-  /// The server must check the rules again (starts on the earliest
-  /// unconfirmed day, no gaps, nothing in the future, inside the cycle): the
-  /// app can be bypassed.
+  /// The server must check the rules again (starts on the oldest unconfirmed
+  /// day, nothing in the future, inside the cycle): the app can be bypassed.
   Future<List<ConfirmedDay>> confirm(List<DateTime> days);
 }
 

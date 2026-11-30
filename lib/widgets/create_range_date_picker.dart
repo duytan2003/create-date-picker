@@ -96,8 +96,10 @@ enum RangeStartRejectReason {
   /// The day is already confirmed.
   confirmed,
 
-  /// A range must start on the earliest day that is not confirmed yet (the
-  /// day right after the last confirmed working day of the cycle).
+  /// A range must start on the oldest day that is not confirmed yet: the day
+  /// right after the last confirmed working day before the oldest unconfirmed
+  /// working day of the cycle. When a day was confirmed with an unconfirmed
+  /// working day before it, the range starts at that older day.
   notEarliest,
 }
 
@@ -354,7 +356,7 @@ class CreateRangeDatePickerController extends ChangeNotifier {
 ///
 /// ## Picking a range
 ///
-/// * Long-press (0.5 s by default) the earliest day that is not confirmed yet
+/// * Long-press (0.5 s by default) the oldest day that is not confirmed yet
 ///   to start a range. Only the cycle that contains today can be confirmed
 ///   (plus the cycle right before it for [previousCycleGraceDays] days):
 ///   in any other cycle (an old one reached with the arrows) every long press
@@ -969,16 +971,32 @@ class _CreateRangeDatePickerState extends State<CreateRangeDatePicker> {
   DateTime _addDays(DateTime d, int days) =>
       DateTime(d.year, d.month, d.day + days);
 
-  /// The only day a range may start on: the day after the last confirmed
-  /// working day of the cycle (the cycle's first day when nothing is
-  /// confirmed), skipping confirmed days. `null` when nothing is left.
+  /// The only day a range may start on, built around the oldest working day
+  /// of the cycle that is not confirmed yet: the day after the last confirmed
+  /// working day that lies before it (the cycle's first day when there is
+  /// none), skipping confirmed days. With consecutive data this is the day
+  /// after the last confirmed working day, and it may be a rest day. When
+  /// there is a gap (a day confirmed with an unconfirmed working day before
+  /// it) the range starts at the gap, and the confirmed days inside it are
+  /// locked. `null` when nothing is left.
   DateTime? _earliestStart() {
     final first = _cycle.start;
     final last = _cycle.end;
-    DateTime? lastConfirmedWorking;
+    final afterLast = _addDays(last, 1);
+
+    var oldest = afterLast;
     for (var d = first; _keyOf(d) <= _keyOf(last); d = _addDays(d, 1)) {
+      if (!_isConfirmed(d) && !_isRest(d)) {
+        oldest = d;
+        break;
+      }
+    }
+
+    DateTime? lastConfirmedWorking;
+    for (var d = first; _keyOf(d) < _keyOf(oldest); d = _addDays(d, 1)) {
       if (_isConfirmed(d) && !_isRest(d)) lastConfirmedWorking = d;
     }
+
     var s =
         lastConfirmedWorking == null
             ? first
