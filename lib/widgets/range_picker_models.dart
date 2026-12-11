@@ -221,10 +221,19 @@ class RangePickerLabels {
     this.skippedLegend = 'Bỏ qua',
     this.cancelButton = 'Hủy',
     this.confirmButton = 'Xác nhận PCCT',
+    this.guideHold = 'Nhấn giữ để bắt đầu chấm hàng loạt',
+    this.guideConsecutive = 'Phải chấm liên tiếp, không nhảy cóc',
   });
 
-  /// The title of the row that opens the legend.
+  /// The title of the row (and the tooltip of the "?" icon that opens the
+  /// guide).
   final String guide;
+
+  /// Guide line: long-press a day to start picking several days.
+  final String guideHold;
+
+  /// Guide line: the days must be confirmed one after the other.
+  final String guideConsecutive;
 
   /// The title of the settings card (and the gear's tooltip).
   final String settings;

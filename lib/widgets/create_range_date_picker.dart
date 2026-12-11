@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'range_picker_default_ui.dart';
@@ -1594,24 +1595,37 @@ class _CreateRangeDatePickerState extends State<CreateRangeDatePicker> {
         ),
         parts.weekdayRow,
         parts.grid,
-        // A thin line while the repository loads (the space is kept so the
-        // layout does not jump).
-        SizedBox(
-          height: 2,
-          child:
-              parts.isLoading
-                  ? LinearProgressIndicator(
-                    key: const ValueKey('rdp-loading'),
-                    color: widget.theme.ringColor,
-                    backgroundColor: Colors.transparent,
-                  )
-                  : null,
-        ),
-        RangePickerGuideSection(
-          restWeekdays: parts.restWeekdays,
-          setRestWeekday: parts.setRestWeekday,
-          theme: widget.theme,
-          labels: widget.labels,
+        // The guide row sits a little over the empty bottom of the last row of
+        // days, so the line is not far from the numbers. A thin line shows on
+        // top of it while the data loads (it takes no space of its own, so
+        // the layout does not jump).
+        _PullUp(
+          pull: 4,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              RangePickerGuideSection(
+                restWeekdays: parts.restWeekdays,
+                setRestWeekday: parts.setRestWeekday,
+                theme: widget.theme,
+                labels: widget.labels,
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 2,
+                child:
+                    parts.isLoading
+                        ? LinearProgressIndicator(
+                          key: const ValueKey('rdp-loading'),
+                          color: widget.theme.ringColor,
+                          backgroundColor: Colors.transparent,
+                        )
+                        : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
         if (showActions)
           Padding(
@@ -1626,5 +1640,56 @@ class _CreateRangeDatePickerState extends State<CreateRangeDatePicker> {
           ),
       ],
     );
+  }
+}
+
+/// Lays its child out normally but reports a height [pull] shorter and draws
+/// the child [pull] higher, so what follows it moves up and it overlaps the
+/// empty space at the bottom of what comes before.
+class _PullUp extends SingleChildRenderObjectWidget {
+  const _PullUp({required this.pull, super.child});
+
+  final double pull;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPullUp(pull);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPullUp renderObject) {
+    renderObject.pull = pull;
+  }
+}
+
+class _RenderPullUp extends RenderShiftedBox {
+  _RenderPullUp(this._pull) : super(null);
+
+  double _pull;
+
+  set pull(double value) {
+    if (value == _pull) return;
+    _pull = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    c.layout(constraints, parentUsesSize: true);
+    final h = c.size.height - _pull;
+    size = constraints.constrain(Size(c.size.width, h < 0 ? 0 : h));
+    (c.parentData! as BoxParentData).offset = Offset(0, -_pull);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return constraints.smallest;
+    final s = c.getDryLayout(constraints);
+    final h = s.height - _pull;
+    return constraints.constrain(Size(s.width, h < 0 ? 0 : h));
   }
 }

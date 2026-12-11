@@ -143,10 +143,11 @@ class RangePickerHatchPainter extends CustomPainter {
 
 enum _Panel { none, guide, settings }
 
-/// The "› Hướng dẫn" row of the default layout. Tapping the title opens or
-/// closes the legend; tapping the gear closes the legend and opens "Cài đặt
-/// lịch" (two checkboxes for the rest days), and the other way round. Only one
-/// of the two is open at a time.
+/// The "› Hướng dẫn" row of the default layout. The title is only a label:
+/// tapping the "?" icon opens or closes the guide (the legend and two tips),
+/// tapping the gear closes the guide and opens "Cài đặt lịch" (two checkboxes
+/// for the rest days), and the other way round. Only one of the two is open at
+/// a time, and the arrow points down while one is open.
 class RangePickerGuideSection extends StatefulWidget {
   /// Needs the rest days and the function that changes them (both are in
   /// `CreateRangeDatePickerParts`).
@@ -213,13 +214,49 @@ class _RangePickerGuideSectionState extends State<RangePickerGuideSection> {
     ),
   );
 
-  Widget _legend() => Wrap(
-    runSpacing: 6,
+  Widget _legend() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _legendItem(_dotMark(_t.onsiteColor), _l.onsite),
-      _legendItem(_dotMark(_t.offsiteColor), _l.offsite),
-      _legendItem(_stripeMark(_t.confirmedFill), _l.confirmedLegend),
-      _legendItem(_stripeMark(_t.skippedFill), _l.skippedLegend),
+      Wrap(
+        runSpacing: 6,
+        children: [
+          _legendItem(_dotMark(_t.onsiteColor), _l.onsite),
+          _legendItem(_dotMark(_t.offsiteColor), _l.offsite),
+          _legendItem(_stripeMark(_t.confirmedFill), _l.confirmedLegend),
+          _legendItem(_stripeMark(_t.skippedFill), _l.skippedLegend),
+        ],
+      ),
+      const SizedBox(height: 6),
+      _guideLine(_l.guideHold),
+      const SizedBox(height: 4),
+      _guideLine(_l.guideConsecutive),
+    ],
+  );
+
+  Widget _guideLine(String text) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: SizedBox(
+          width: 8,
+          height: 8,
+          child: Center(
+            child: Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(
+                color: _t.guideColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 4),
+      Flexible(
+        child: Text(text, style: TextStyle(fontSize: 12, color: _t.guideColor)),
+      ),
     ],
   );
 
@@ -281,31 +318,28 @@ class _RangePickerGuideSectionState extends State<RangePickerGuideSection> {
 
   @override
   Widget build(BuildContext context) {
-    final guideOpen = _panel == _Panel.guide;
+    final open = _panel != _Panel.none;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Divider(height: 8, thickness: 1, color: _t.dividerColor),
-        Row(
-          children: [
-            Flexible(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: InkWell(
-                  key: const ValueKey('rdp-guide-toggle'),
-                  onTap: () => _toggle(_Panel.guide),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      // vertical: 2,
-                      horizontal: 2,
-                    ),
+        Divider(height: 2, thickness: 1, color: _t.dividerColor),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 2, 2, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    height: 30,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         AnimatedRotation(
-                          turns: guideOpen ? 0.25 : 0,
+                          turns: open ? 0.25 : 0,
                           duration: const Duration(milliseconds: 150),
                           child: Icon(
                             Icons.chevron_right,
@@ -329,16 +363,28 @@ class _RangePickerGuideSectionState extends State<RangePickerGuideSection> {
                   ),
                 ),
               ),
-            ),
-            IconButton(
-              key: const ValueKey('rdp-guide-settings'),
-              tooltip: _l.settings,
-              onPressed: () => _toggle(_Panel.settings),
-              iconSize: 18,
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.settings_outlined, color: _t.guideColor),
-            ),
-          ],
+              IconButton(
+                key: const ValueKey('rdp-guide-toggle'),
+                tooltip: _l.guide,
+                onPressed: () => _toggle(_Panel.guide),
+                iconSize: 18,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.help_outline, color: _t.guideColor),
+              ),
+              IconButton(
+                key: const ValueKey('rdp-guide-settings'),
+                tooltip: _l.settings,
+                onPressed: () => _toggle(_Panel.settings),
+                iconSize: 18,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.settings_outlined, color: _t.guideColor),
+              ),
+            ],
+          ),
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 150),
